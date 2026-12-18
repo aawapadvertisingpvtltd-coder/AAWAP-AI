@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AAWAP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#0b1020;color:white}
+header{padding:20px;background:#151d32}
+h1{color:#21d49b;margin:0}
+nav{display:flex;gap:8px;padding:15px;flex-wrap:wrap}
+button{background:#202d46;color:white;border:0;padding:12px 18px;border-radius:9px;cursor:pointer}
+button.active,button:hover{background:#087f60}
+main{padding:20px;max-width:1100px;margin:auto}
+.card{background:#151d32;padding:20px;border-radius:14px;margin-bottom:15px}
+input,textarea,select{width:100%;padding:13px;margin:8px 0;background:#202d46;color:white;border:1px solid #34445f;border-radius:8px}
+textarea{min-height:100px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.hidden{display:none}
+.chat{min-height:150px;max-height:300px;overflow:auto;background:#0b1020;padding:12px;border-radius:8px}
+.status{color:#21d49b}
+</style>
+</head>
+<body>
+<header><h1>AAWAP</h1><p>AI BUSINESS WORKSPACE</p></header>
+
+<nav>
+<button onclick="show('dashboard',this)" class="active">Dashboard</button>
+<button onclick="show('neha',this)">Neha AI</button>
+<button onclick="show('arya',this)">Arya AI</button>
+<button onclick="show('whatsapp',this)">WhatsApp</button>
+<button onclick="show('marketing',this)">Marketing</button>
+<button onclick="show('scheduler',this)">Scheduler</button>
+<button onclick="show('settings',this)">Settings</button>
+</nav>
+
+<main>
+<section id="dashboard">
+<div class="card">
+<h2>Welcome to AAWAP</h2>
+<p>Your Personal AI and Business Marketing Platform.</p>
+</div>
+<div class="grid">
+<div class="card"><h3>Neha AI</h3>Personal Assistant</div>
+<div class="card"><h3>Arya AI</h3>Business Assistant</div>
+<div class="card"><h3>Social Marketing</h3>Social Media Management</div>
+<div class="card"><h3>Auto Posting</h3>Daily Post Scheduler</div>
+</div>
+</section>
+
+<section id="neha" class="hidden">
+<div class="card">
+<h2>Neha AI Assistant</h2>
+<div id="nehaChat" class="chat"></div>
+<textarea id="nehaInput" placeholder="Write your message..."></textarea>
+<button onclick="sendChat('neha')">Send</button>
+</div>
+</section>
+
+<section id="arya" class="hidden">
+<div class="card">
+<h2>Arya Business Assistant</h2>
+<div id="aryaChat" class="chat"></div>
+<textarea id="aryaInput" placeholder="Write your business question..."></textarea>
+<button onclick="sendChat('arya')">Send</button>
+</div>
+</section>
+
+<section id="whatsapp" class="hidden">
+<div class="card">
+<h2>WhatsApp Integration</h2>
+<p class="status">Official WhatsApp Cloud API integration</p>
+<input id="waNumber" placeholder="Recipient number">
+<textarea id="waMessage" placeholder="Write message..."></textarea>
+<button onclick="sendWhatsApp()">Send Message</button>
+</div>
+</section>
+
+<section id="marketing" class="hidden">
+<div class="card">
+<h2>AI Marketing Center</h2>
+<input id="business" placeholder="Business Name">
+<textarea id="topic" placeholder="Enter post topic..."></textarea>
+<button onclick="generatePost()">Generate Post</button>
+<textarea id="result" placeholder="Generated content..."></textarea>
+<button onclick="savePost()">Save Draft</button>
+</div>
+</section>
+
+<section id="scheduler" class="hidden">
+<div class="card">
+<h2>Post Scheduler</h2>
+<input type="date" id="postDate">
+<input type="time" id="postTime">
+<textarea id="scheduledPost" placeholder="Post content..."></textarea>
+<button onclick="schedulePost()">Save Schedule</button>
+<div id="scheduleList"></div>
+</div>
+</section>
+
+<section id="settings" class="hidden">
+<div class="card">
+<h2>Account Settings</h2>
+<input id="businessName" placeholder="Business Name">
+<input id="email" type="email" placeholder="Email Address">
+<p>API keys must be configured securely on the server.</p>
+<button onclick="saveSettings()">Save Settings</button>
+<p id="settingsStatus"></p>
+</div>
+</section>
+</main>
+
+<script>
+function show(id,btn){
+document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+}
+
+async function sendChat(type){
+const input=document.getElementById(type+'Input');
+const chat=document.getElementById(type+'Chat');
+if(!input.value.trim())return;
+const message=input.value;
+chat.innerHTML+='<p><b>You:</b> '+escapeHTML(message)+'</p>';
+input.value='';
+try{
+const r=await fetch('/api/ai/chat',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({assistant:type,message})
+});
+const d=await r.json();
+if(!r.ok)throw new Error(d.error);
+chat.innerHTML+='<p><b>AI:</b> '+escapeHTML(d.reply)+'</p>';
+}catch(e){
+chat.innerHTML+='<p>'+escapeHTML(e.message)+'</p>';
+}
+}
+
+async function generatePost(){
+try{
+const r=await fetch('/api/ai/post',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+business:document.getElementById('business').value,
+topic:document.getElementById('topic').value
+})
+});
+const d=await r.json();
+if(!r.ok)throw new Error(d.error);
+document.getElementById('result').value=d.content;
+}catch(e){alert(e.message)}
+}
+
+async function savePost(){
+try{
+const r=await fetch('/api/posts',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+content:document.getElementById('result').value,
+platform:'draft'
+})
+});
+const d=await r.json();
+if(!r.ok)throw new Error(d.error);
+alert('Draft saved');
+}catch(e){alert(e.message)}
+}
+
+async function schedulePost(){
+try{
+const date=document.getElementById('postDate').value;
+const time=document.getElementById('postTime').value;
+const content=document.getElementById('scheduledPost').value;
+if(!date||!time||!content)throw new Error('Complete all fields');
+const r=await fetch('/api/posts',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+content,
+platform:'draft',
+scheduledAt:new Date(date+'T'+time).toISOString()
+})
+});
+const d=await r.json();
+if(!r.ok)throw new Error(d.error);
+document.getElementById('scheduleList').innerHTML+='<p>'+date+' '+time+' - Saved</p>';
+}catch(e){alert(e.message)}
+}
+
+async function sendWhatsApp(){
+try{
+const r=await fetch('/api/whatsapp/send',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+to:document.getElementById('waNumber').value,
+message:document.getElementById('waMessage').value
+})
+});
+const d=await r.json();
+if(!r.ok)throw new Error(d.error);
+alert('Message accepted');
+}catch(e){alert(e.message)}
+}
+
+function saveSettings(){
+localStorage.setItem('aawap_business',document.getElementById('businessName').value);
+localStorage.setItem('aawap_email',document.getElementById('email').value);
+document.getElementById('settingsStatus').textContent='Settings saved.';
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+</script>
+</body>
+</html>
